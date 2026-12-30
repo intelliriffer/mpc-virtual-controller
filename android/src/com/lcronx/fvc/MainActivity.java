@@ -69,7 +69,7 @@ public final class MainActivity extends Activity implements Link.Ui {
         if (link != null && link.canRemove()) it.add("Remove the controller from the Force");
         it.add("Close the app");
         final String[] a = it.toArray(new String[0]);
-        dlg().setTitle("Force Virtual Controller").setItems(a, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int i) {
+        big(dlg().setTitle("Force Virtual Controller").setItems(a, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int i) {
             if (a[i].equals("My Forces")) showList();
             else if (a[i].startsWith("Remove")) confirmRemove();
             else if (a[i].startsWith("Close")) finish();
@@ -80,6 +80,15 @@ public final class MainActivity extends Activity implements Link.Ui {
             .setPositiveButton("Remove", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int i) { if (link != null) link.remove(); } }).setNegativeButton("Cancel", null).show();
     }
     private AlertDialog.Builder dlg() { return new AlertDialog.Builder(this, R.style.Dialog); }
+    /** Every pop-up is shown with large text. */
+    private AlertDialog big(AlertDialog d) {
+        d.show();
+        TextView m = d.findViewById(android.R.id.message); if (m != null) { m.setTextSize(24); m.setTextColor(WHITE); }
+        int t = getResources().getIdentifier("alertTitle", "id", "android"); TextView v = t == 0 ? null : (TextView) d.findViewById(t); if (v != null) v.setTextSize(28);
+        for (int i = -3; i < 0; i++) { Button b = d.getButton(i); if (b != null) { b.setTextSize(24); b.setAllCaps(false); b.setPadding(dp(20), dp(12), dp(20), dp(12)); } }
+        if (d.getWindow() != null) d.getWindow().setLayout(Math.min(root.getWidth() * 3 / 4, dp(900)), -2);
+        return d;
+    }
 
     // ---------------------------------------------------------------- the connection
     private void connect(int i) {
@@ -104,7 +113,7 @@ public final class MainActivity extends Activity implements Link.Ui {
             AlertDialog d = dlg().setTitle(title).setMessage(text).setCancelable(false).setNegativeButton(no, null)
                 .setPositiveButton(yes, new DialogInterface.OnClickListener() { public void onClick(DialogInterface x, int i) { r[0] = true; } }).create();
             d.setOnDismissListener(new DialogInterface.OnDismissListener() { public void onDismiss(DialogInterface x) { Link.go("answer", new Runnable() { public void run() { try { q.put(r[0]); } catch (InterruptedException ignored) { } } }); } });
-            d.show();
+            big(d);
         } });
         try { return q.take(); } catch (InterruptedException e) { return false; }
     }
@@ -117,7 +126,7 @@ public final class MainActivity extends Activity implements Link.Ui {
             AlertDialog d = dlg().setTitle(title).setMessage(text).setView(pad(e)).setNegativeButton("Cancel", null)
                 .setPositiveButton("OK", new DialogInterface.OnClickListener() { public void onClick(DialogInterface x, int i) { r[0] = e.getText().toString(); } }).create();
             d.setOnDismissListener(new DialogInterface.OnDismissListener() { public void onDismiss(DialogInterface x) { q.add(r[0]); } });
-            d.show();
+            big(d);
         } });
         try { String s = q.take(); return s.equals("\0") ? null : s; } catch (InterruptedException e) { return null; }
     }
@@ -176,13 +185,13 @@ public final class MainActivity extends Activity implements Link.Ui {
             } });
         if (i >= 0) d.setNeutralButton("Remove from list", new DialogInterface.OnClickListener() { public void onClick(DialogInterface x, int w) {
             if (link != null && link.force == f) disconnect(); store.list.remove(f); store.last = waiting = -1; store.save(); showList(); } });
-        d.show();
+        big(d.create());
     }
     private void find() {
         if (searching) return; searching = true;
         final AlertDialog d = dlg().setTitle("Find my Force").setMessage("Looking on this Wi-Fi...").setCancelable(false)
             .setNegativeButton("Stop", new DialogInterface.OnClickListener() { public void onClick(DialogInterface x, int i) { searching = false; } }).create();
-        d.show();
+        big(d);
         Link.go("find", new Runnable() { public void run() {
             final List<Finder.Hit> hits = Finder.find(store.key.getPath(), store.passphrase, new Finder.Progress() {
                 public void at(final int n, final int all) { if (n % 8 == 0) h.post(new Runnable() { public void run() { if (d.isShowing()) d.setMessage("Looking on this Wi-Fi...  " + n * 100 / Math.max(1, all) + "%"); } }); }
@@ -227,6 +236,6 @@ public final class MainActivity extends Activity implements Link.Ui {
         if (r != RESULT_OK || d == null || d.getData() == null) return;
         String t = "SSH key kept on this tablet.";
         try (InputStream i = getContentResolver().openInputStream(d.getData())) { keep(i); } catch (Exception e) { t = String.valueOf(e.getMessage()); }
-        showList(); dlg().setTitle("SSH key").setMessage(t).setPositiveButton("OK", null).show();
+        showList(); dlg().setTitle("SSH key").setMessage(t).setPositiveButton("OK", null).create());
     }
 }

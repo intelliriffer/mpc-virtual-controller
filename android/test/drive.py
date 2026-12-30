@@ -62,9 +62,12 @@ X = lambda x: round(ox + x * k); Y = lambda y: round(oy + y * k)
 p1 = json.load(open(HERE + "/../assets/page1.json")); p2 = json.load(open(HERE + "/../assets/page2.json")); mid = {n: (X(x + w / 2), Y(y + h / 2)) for n, x, y, w, h in p1["controls"]}
 adb("settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put secure immersive_mode_confirmations confirmed")
 
+NEAR = "10.0.2." in adb("ip -o -4 addr show wlan0")      # else the virtual Wi-Fi cannot see the stand-in, and only its address reaches it
+print("search can be tested here:", NEAR)
 # --- a stock Force, first use: Find my Force, one-time setup
 serve("stock"); launch(); time.sleep(4); png("list-first"); check("first start shows the list", "Find my Force" in ui())
-forces([], -1); launch(); tap("Find my Force"); check("the search found the Force", wait(lambda: "1 Force found" in ui(), 150)); png("found"); early(); tap("OK")
+forces([] if NEAR else [{"name": "Force", "host": "10.0.2.2", "hostKey": "", "screenPw": ""}], -1); launch(); time.sleep(6)
+if NEAR: tap("Find my Force"); time.sleep(1); png("finding"); check("the search found the Force", wait(lambda: "1 Force found" in ui(), 150)); png("found"); early(); tap("OK")
 tap("Force   10"); check("asks before installing", wait(lambda: "First-time setup" in ui(), 60)); png("setup"); early()
 check("nothing was put on the Force before the yes", not log("file") and not log("install"), log()); tap("Install and restart")
 check("installed once", wait(lambda: len(log("install")) == 1, 60))
@@ -73,8 +76,8 @@ check("all 8 setup files arrived, the add-in is the released one", len(f) == 8 a
 adb("input swipe %d %d %d %d 80" % (mid["PLAY"] * 2)); check("a button works after the setup", wait(lambda: any("name=PLAY" in p for p in paths()), 15))
 
 # --- the Force's address changed (another network or a hotspot): found again by itself; then every control
-serve("inside"); forces([{"name": "Force", "host": "10.0.2.77", "hostKey": FP, "screenPw": ""}], 0); launch()
-check("a changed address is found again by itself", wait(lambda: any(e[2] for e in log("screen-login")), 200)); time.sleep(8)
+serve("inside"); forces([{"name": "Force", "host": "10.0.2.77" if NEAR else "10.0.2.2", "hostKey": FP, "screenPw": ""}], 0); launch()
+check("a changed address is found again by itself" if NEAR else "connects by its address", wait(lambda: any(e[2] for e in log("screen-login")), 200)); time.sleep(8)
 png("page1"); n = len(paths())
 order = [c[0] for c in p1["controls"]]
 adb("; ".join("input swipe %d %d %d %d 40" % (mid[c] * 2) for c in order), 600); time.sleep(2)
