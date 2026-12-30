@@ -73,11 +73,11 @@ public final class MainActivity extends Activity implements Link.Ui {
             if (a[i].equals("My Forces")) showList();
             else if (a[i].startsWith("Remove")) confirmRemove();
             else if (a[i].startsWith("Close")) finish();
-        } }).show();
+        } }).create());
     }
     private void confirmRemove() {
-        dlg().setTitle("Remove from the Force").setMessage("Take the controller off this Force?\n\nMPC restarts, so save your project first. The PC and Mac versions then need their one-time setup again too.")
-            .setPositiveButton("Remove", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int i) { if (link != null) link.remove(); } }).setNegativeButton("Cancel", null).show();
+        big(dlg().setTitle("Remove from the Force").setMessage("Take the controller off this Force?\n\nMPC restarts, so save your project first. The PC and Mac versions then need their one-time setup again too.")
+            .setPositiveButton("Remove", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int i) { if (link != null) link.remove(); } }).setNegativeButton("Cancel", null).create());
     }
     private AlertDialog.Builder dlg() { return new AlertDialog.Builder(this, R.style.Dialog); }
     /** Every pop-up is shown with large text. */
@@ -214,7 +214,7 @@ public final class MainActivity extends Activity implements Link.Ui {
         store.save(); showList();
         String t = hits.isEmpty() ? "No Force answered on this Wi-Fi.\n\nCheck that the Force is on and on the same Wi-Fi as this tablet, that SSH is on, and that this is the SSH key your computer uses for it."
             : added + known + (added + known == 1 ? " Force found." : " Forces found.") + " Tap it in the list to connect.";
-        dlg().setTitle("Find my Force").setMessage(t).setPositiveButton("OK", null).show();
+        big(dlg().setTitle("Find my Force").setMessage(t).setPositiveButton("OK", null).create());
     }
     private void pick() {
         picking = true;
@@ -236,6 +236,6 @@ public final class MainActivity extends Activity implements Link.Ui {
         if (r != RESULT_OK || d == null || d.getData() == null) return;
         String t = "SSH key kept on this tablet.";
         try (InputStream i = getContentResolver().openInputStream(d.getData())) { keep(i); } catch (Exception e) { t = String.valueOf(e.getMessage()); }
-        showList(); dlg().setTitle("SSH key").setMessage(t).setPositiveButton("OK", null).create());
+        showList(); big(dlg().setTitle("SSH key").setMessage(t).setPositiveButton("OK", null).create());
     }
 }

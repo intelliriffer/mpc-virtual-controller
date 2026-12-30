@@ -3,7 +3,7 @@ name: test-force-android
 on:
   push:
     branches: [force-android]
-    paths: ["android/**", ".github/workflows/test-force-android.yml"]
+    paths: ["android/**", "!android/RELEASE", "!android/*.md", ".github/workflows/test-force-android.yml"]
 permissions:
   contents: read
 jobs:
