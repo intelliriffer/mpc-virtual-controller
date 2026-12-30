@@ -45,7 +45,7 @@ def ui():
     adb("uiautomator dump /sdcard/u.xml"); return adb("cat /sdcard/u.xml")
 def tap(text, s=30):
     def go():
-        m = re.search(r'text="([^"]*%s[^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % text, ui(), re.I)
+        m = ([None] + list(re.finditer(r'text="([^"]*%s[^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % text, ui(), re.I)))[-1]
         if not m: return False
         a = list(map(int, m.groups()[1:])); adb("input tap %d %d" % ((a[0] + a[2]) // 2, (a[1] + a[3]) // 2)); return True
     ok = wait(go, s); check("tapped '%s'" % text, ok); return ok
@@ -56,7 +56,7 @@ def crashed(): return P in sh("adb", "logcat", "-d", "-b", "crash").decode("utf-
 sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "key"); sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "hostkey"); os.system("cat key.pub > keys.pub")
 FP = "ssh-ed25519 " + sh("ssh-keygen", "-l", "-f", "hostkey.pub").decode().split()[1]
 print(sh("adb", "install", "-r", APK).decode()); sdk = int(adb("getprop ro.build.version.sdk"))
-size = [int(v) for v in re.findall(r"(\d+)x(\d+)", adb("wm size"))[-1]]; print("sdk", sdk, "size", size, "wifi", adb("ip -o -4 addr | cut -c1-60"))
+size = [int(v) for v in re.findall(r"(\d+)x(\d+)", adb("wm size"))[-1]]; print("sdk", sdk, "size", size, "net", adb("ip -o -4 addr").replace("\n", " / "))
 k = min(size[0] / 2560, size[1] / 1600); ox, oy = (size[0] - 2560 * k) / 2, (size[1] - 1600 * k) / 2
 X = lambda x: round(ox + x * k); Y = lambda y: round(oy + y * k)
 p1 = json.load(open(HERE + "/../assets/page1.json")); p2 = json.load(open(HERE + "/../assets/page2.json")); mid = {n: (X(x + w / 2), Y(y + h / 2)) for n, x, y, w, h in p1["controls"]}
@@ -64,7 +64,7 @@ adb("settings put global window_animation_scale 0; settings put global transitio
 
 # --- a stock Force, first use: Find my Force, one-time setup
 serve("stock"); launch(); time.sleep(4); png("list-first"); check("first start shows the list", "Find my Force" in ui())
-forces([], -1); launch(); tap("Find my Force"); check("the search found the Force", wait(lambda: "1 Force found" in ui(), 90)); png("found"); early(); tap("OK")
+forces([], -1); launch(); tap("Find my Force"); check("the search found the Force", wait(lambda: "1 Force found" in ui(), 150)); png("found"); early(); tap("OK")
 tap("Force   10"); check("asks before installing", wait(lambda: "First-time setup" in ui(), 60)); png("setup"); early()
 check("nothing was put on the Force before the yes", not log("file") and not log("install"), log()); tap("Install and restart")
 check("installed once", wait(lambda: len(log("install")) == 1, 60))
@@ -74,7 +74,7 @@ adb("input swipe %d %d %d %d 80" % (mid["PLAY"] * 2)); check("a button works aft
 
 # --- the Force's address changed (another network or a hotspot): found again by itself; then every control
 serve("inside"); forces([{"name": "Force", "host": "10.0.2.77", "hostKey": FP, "screenPw": ""}], 0); launch()
-check("a changed address is found again by itself", wait(lambda: any(e[2] for e in log("screen-login")), 120)); time.sleep(8)
+check("a changed address is found again by itself", wait(lambda: any(e[2] for e in log("screen-login")), 200)); time.sleep(8)
 png("page1"); n = len(paths())
 order = [c[0] for c in p1["controls"]]
 adb("; ".join("input swipe %d %d %d %d 40" % (mid[c] * 2) for c in order), 600); time.sleep(2)

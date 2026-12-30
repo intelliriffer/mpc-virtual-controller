@@ -32,24 +32,28 @@ final class Finder {
         return new ArrayList<>(out);
     }
 
-    static List<Hit> find(final String keyFile, final String pass, final Progress p) {
-        final List<String> all = addresses();
+    /** A quick look at every address, then, if nothing was found, a slower one (hotspots drop a burst of knocks). */
+    static List<Hit> find(String keyFile, String pass, Progress p) {
+        List<String> all = addresses();
+        List<Hit> hits = look(all, keyFile, pass, p, 32, 1200, 0, all.size() * 2);
+        if (hits.isEmpty() && !p.stopped()) hits = look(all, keyFile, pass, p, 12, 1800, all.size(), all.size() * 2);
+        return hits;
+    }
+
+    private static List<Hit> look(List<String> all, final String keyFile, final String pass, final Progress p, int width, final int ms, int base, final int total) {
         final List<Hit> hits = Collections.synchronizedList(new ArrayList<Hit>());
-        final AtomicInteger done = new AtomicInteger();
-        ExecutorService ex = Executors.newFixedThreadPool(48);
+        final AtomicInteger done = new AtomicInteger(base);
+        ExecutorService ex = Executors.newFixedThreadPool(width);
         for (final String h : all) ex.execute(new Runnable() { public void run() {
             try {
                 if (p.stopped()) return;
-                boolean up = false;
-                for (int k = 0; k < 2 && !up; k++)            // Wi-Fi asleep on the Force: the second knock gets through
-                    try (Socket s = new Socket()) { s.connect(new InetSocketAddress(h, 22), 900); up = true; } catch (java.io.IOException ignored) { }
-                if (!up || p.stopped()) return;
+                try (Socket s = new Socket()) { s.connect(new InetSocketAddress(h, 22), ms); } catch (java.io.IOException e) { return; }
                 Hit hit = check(h, keyFile, pass);
                 if (hit != null) hits.add(hit);
-            } finally { p.at(done.incrementAndGet(), all.size()); }
+            } finally { p.at(done.incrementAndGet(), total); }
         } });
         ex.shutdown();
-        try { ex.awaitTermination(60, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+        try { ex.awaitTermination(90, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
         ex.shutdownNow();
         return new ArrayList<>(hits);
     }

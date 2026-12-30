@@ -153,7 +153,7 @@ final class PanelView extends View implements Panel.Listener {
         int a = e.getActionMasked(), n = e.getActionIndex();
         if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) down(e.getPointerId(n), (e.getX(n) - ox) / k, (e.getY(n) - oy) / k);
         else if (a == MotionEvent.ACTION_MOVE) for (int i = 0; i < e.getPointerCount(); i++) move(e.getPointerId(i), (e.getX(i) - ox) / k, (e.getY(i) - oy) / k);
-        else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_POINTER_UP) up(e.getPointerId(n));
+        else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_POINTER_UP) { move(e.getPointerId(n), (e.getX(n) - ox) / k, (e.getY(n) - oy) / k); up(e.getPointerId(n)); }
         else if (a == MotionEvent.ACTION_CANCEL) releaseAll();
         invalidate();
         return true;
