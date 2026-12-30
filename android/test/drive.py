@@ -40,7 +40,7 @@ def forces(l, last):
     adb("mkdir -p /data/data/%s/shared_prefs /data/data/%s/files" % (P, P))
     sh("adb", "push", "fvc.xml", "/data/data/%s/shared_prefs/fvc.xml" % P); sh("adb", "push", "key", "/data/data/%s/files/ssh_key" % P)
     adb("chown -R %s:%s /data/data/%s/shared_prefs /data/data/%s/files; restorecon -R /data/data/%s" % (own, own, P, P, P))
-def launch(): adb("am start -W -n %s/.MainActivity" % P)
+def launch(): adb("am start -n %s/.MainActivity" % P)
 def ui():
     adb("uiautomator dump /sdcard/u.xml"); return adb("cat /sdcard/u.xml")
 def tap(text, s=30):
@@ -49,6 +49,8 @@ def tap(text, s=30):
         if not m: return False
         a = list(map(int, m.groups()[1:])); adb("input tap %d %d" % ((a[0] + a[2]) // 2, (a[1] + a[3]) // 2)); return True
     ok = wait(go, s); check("tapped '%s'" % text, ok); return ok
+def early():
+    if crashed(): check("no crash", False, sh("adb", "logcat", "-d", "-b", "crash").decode("utf-8", "replace")[-2500:]); print("RESULT crashed"); srv.kill(); sys.exit(1)
 def crashed(): return P in sh("adb", "logcat", "-d", "-b", "crash").decode("utf-8", "replace")
 
 sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "key"); sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "hostkey"); os.system("cat key.pub > keys.pub")
@@ -62,8 +64,8 @@ adb("settings put global window_animation_scale 0; settings put global transitio
 
 # --- a stock Force, first use: Find my Force, one-time setup
 serve("stock"); launch(); time.sleep(4); png("list-first"); check("first start shows the list", "Find my Force" in ui())
-forces([], -1); launch(); tap("Find my Force"); check("the search found the Force", wait(lambda: "1 Force found" in ui(), 90)); png("found"); tap("OK")
-tap("Force   10"); check("asks before installing", wait(lambda: "First-time setup" in ui(), 60)); png("setup")
+forces([], -1); launch(); tap("Find my Force"); check("the search found the Force", wait(lambda: "1 Force found" in ui(), 90)); png("found"); early(); tap("OK")
+tap("Force   10"); check("asks before installing", wait(lambda: "First-time setup" in ui(), 60)); png("setup"); early()
 check("nothing was put on the Force before the yes", not log("file") and not log("install"), log()); tap("Install and restart")
 check("installed once", wait(lambda: len(log("install")) == 1, 60))
 time.sleep(5); f = {os.path.basename(e[2]).replace(".new", ""): e[4] for e in log("file") if "/pkg/" in e[2]}
@@ -92,6 +94,7 @@ a, b, w, h = p2["slot"]; n = len(paths()); adb("input swipe %d %d %d %d 500" % (
 n = len(log("touch")); adb("input tap %d %d" % (X(s[0] + s[2] / 4), Y(s[1] + s[3] / 2))); time.sleep(.5); g = log("touch")[n:]; check("a touch lands on the right spot of the Force's screen", g and g[0][2] == 0 and abs(g[0][4] - 320) < 4 and abs(g[0][5] - 400) < 4 and g[-1][2] == 2, g)
 png("page2-after"); adb("input keyevent 25"); time.sleep(1)
 
+early()
 # --- fingers together, through the emulated touch panel itself
 dev = None
 for blk in adb("getevent -lp").split("add device")[1:]:
