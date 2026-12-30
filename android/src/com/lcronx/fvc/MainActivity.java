@@ -69,7 +69,9 @@ public final class MainActivity extends Activity implements Link.Ui {
         if (link != null && link.canRemove()) it.add("Remove the controller from the Force");
         it.add("Close the app");
         final String[] a = it.toArray(new String[0]);
-        big(dlg().setTitle("Force Virtual Controller").setItems(a, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int i) {
+        big(dlg().setTitle("Force Virtual Controller").setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, a) {
+            @Override public View getView(int i, View v, ViewGroup g) { TextView t = (TextView) super.getView(i, v, g); t.setTextSize(28); t.setTextColor(WHITE); t.setPadding(dp(24), dp(16), dp(24), dp(16)); return t; }
+        }, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int i) {
             if (a[i].equals("My Forces")) showList();
             else if (a[i].startsWith("Remove")) confirmRemove();
             else if (a[i].startsWith("Close")) finish();
