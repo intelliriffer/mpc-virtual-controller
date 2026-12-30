@@ -13,3 +13,5 @@
 usbmon_reader binary
 
 addin-inside/* -text
+*.apk binary
+*.otf binary
